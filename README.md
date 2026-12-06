@@ -4,10 +4,11 @@
 
 ## 快速开始
 
-环境要求：Python 3.11+、uv。依赖统一从清华 PyPI 源获取。
+环境要求：**Python 3.12（固定 minor 版本，避免依赖冲突）**、uv。仓库通过 `.python-version` 与 `requires-python = ">=3.12,<3.13"` 同时约束解释器版本；依赖统一从清华 PyPI 源获取。
 
 ```bash
 cd D:/CHR/teach/ClassroomPlatform
+uv python install 3.12
 UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple uv sync
 uv run python scripts/seed.py
 uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000

@@ -2,7 +2,14 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
+
+if sys.version_info[:2] != (3, 12):
+    raise RuntimeError(
+        "本项目固定使用 Python 3.12（见 .python-version 与 requires-python），"
+        f"当前为 {sys.version_info.major}.{sys.version_info.minor}。"
+    )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
