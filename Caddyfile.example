@@ -1,0 +1,16 @@
+# 示例：将 example.com 替换为你的域名。
+example.com {
+    encode gzip
+    reverse_proxy api:8000
+}
+
+# 作品预览应使用独立 origin，避免读取门户 Cookie。
+*.preview.example.com {
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        Content-Security-Policy "default-src 'self'; frame-ancestors 'none'"
+    }
+    encode gzip
+    reverse_proxy api:8000
+}

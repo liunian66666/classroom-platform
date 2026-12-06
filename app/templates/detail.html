@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }} · 课堂项目平台{% endblock %}
+{% block content %}
+<div class="card">
+  <span class="badge {{ 'self' if project.mode == 'self' else '' }}">{{ '自带环境' if project.mode == 'self' else '平台环境' }}</span>
+  {% if not project.published %}<span class="badge draft">待审核</span>{% endif %}
+  <h1 style="margin-top:12px">{{ project.title }}</h1>
+  <p class="muted">作者：{{ project.owner.display_name }} · 版本 v{{ project.version }}</p>
+  <p>{{ project.description }}</p>
+  <p class="muted">入口：{{ project.entrypoint }}</p>
+  <div>
+    <button id="run">在线运行</button>
+    <button id="build" class="secondary">准备构建环境</button>
+    {% if user and user.role == 'teacher' and not project.published %}<button id="publish" class="secondary">审核发布</button>{% endif %}
+  </div>
+  <p class="error" id="error"></p>
+</div>
+<div class="card">
+  <h2>预览</h2>
+  {% if runs and runs[0].screenshot_path %}
+    <img class="thumb" style="height:260px" src="/files/{{ runs[0].screenshot_path.split('/')[-1] }}" alt="项目截图">
+  {% else %}
+    <p class="muted">运行项目后这里会显示截图。</p>
+  {% endif %}
+</div>
+<div class="card">
+  <h2>运行日志</h2>
+  <pre id="log">{% if runs and runs[0] %}{{ runs[0].stdout or runs[0].stderr }}{% else %}尚无运行记录。{% endif %}</pre>
+</div>
+<div class="card">
+  <h2>最近运行</h2>
+  <table><thead><tr><th>ID</th><th>状态</th><th>耗时</th><th>退出码</th></tr></thead><tbody>
+  {% for r in runs %}<tr><td>{{ r.id }}</td><td>{{ r.status }}</td><td>{{ r.duration_ms }} ms</td><td>{{ r.exit_code }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const projectId = {{ project.id }};
+const log = document.getElementById('log');
+const error = document.getElementById('error');
+async function pollRun(id) {
+  const res = await fetch('/api/runs/' + id);
+  if (!res.ok) return;
+  const data = await res.json();
+  if (data.status === 'queued') { setTimeout(() => pollRun(id), 400); return; }
+  log.textContent = (data.stdout || '') + (data.stderr ? '\n[stderr]\n' + data.stderr : '');
+  location.reload();
+}
+document.getElementById('run')?.addEventListener('click', async () => {
+  error.textContent = ''; log.textContent = '正在排队…';
+  const res = await fetch('/api/projects/' + projectId + '/run', {method:'POST'});
+  if (res.ok) { const d = await res.json(); pollRun(d.run_id); }
+  else error.textContent = (await res.json()).detail || '运行失败';
+});
+document.getElementById('build')?.addEventListener('click', async () => {
+  const res = await fetch('/api/projects/' + projectId + '/build', {method:'POST'});
+  if (!res.ok) { error.textContent = (await res.json()).detail || '构建失败'; return; }
+  const d = await res.json();
+  const timer = setInterval(async () => {
+    const r = await fetch('/api/builds/' + d.build_id);
+    const b = await r.json();
+    if (b.status !== 'queued') { clearInterval(timer); log.textContent = b.log; }
+  }, 400);
+});
+document.getElementById('publish')?.addEventListener('click', async () => {
+  const res = await fetch('/api/projects/' + projectId + '/publish', {method:'POST'});
+  if (res.ok) location.reload(); else error.textContent = (await res.json()).detail || '发布失败';
+});
+</script>
+{% endblock %}

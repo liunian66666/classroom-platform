@@ -1,0 +1,71 @@
+# 生产参考编排：需要 Docker/Compose 环境；本地 MVP 可忽略此文件。
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: classroom
+      POSTGRES_USER: classroom
+      POSTGRES_PASSWORD: classroom
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U classroom"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-master.port=9333", "-volume.port=8080", "-dir=/data"]
+    volumes:
+      - seadata:/data
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8081:8080"
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.example:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+
+  api:
+    build: .
+    environment:
+      CP_DATABASE_URL: postgresql+psycopg://classroom:classroom@postgres:5432/classroom
+      CP_STORAGE_DIR: /storage
+      CP_DATA_DIR: /data
+    volumes:
+      - appdata:/data
+      - appstore:/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
+  redisdata:
+  seadata:
+  caddydata:
+  caddyconfig:
+  appdata:
+  appstore:

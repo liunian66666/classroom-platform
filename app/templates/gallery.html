@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}作品画廊 · 课堂项目平台{% endblock %}
+{% block content %}
+<h1>作品画廊</h1>
+{% if not projects %}
+<div class="card">
+  <h2>还没有已发布的项目</h2>
+  <p class="muted">登录后可提交项目；教师审核通过后会出现在这里。</p>
+  {% if not user %}<a class="button" href="/login">登录</a>{% else %}<a class="button" href="/submit">提交项目</a>{% endif %}
+</div>
+{% else %}
+<div class="grid">
+{% for p in projects %}
+  <div class="card">
+    <span class="badge {{ 'self' if p.mode == 'self' else '' }}">{{ '自带环境' if p.mode == 'self' else '平台环境' }}</span>
+    <span class="muted">v{{ p.version }}</span>
+    <h2 style="margin-top:10px"><a href="/projects/{{ p.id }}">{{ p.title }}</a></h2>
+    <p class="muted">{{ p.author }}{% if p.course %} · {{ p.course }}{% endif %}</p>
+    <p>{{ p.description[:120] }}{% if p.description|length > 120 %}…{% endif %}</p>
+  </div>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

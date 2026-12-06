@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}提交项目 · 课堂项目平台{% endblock %}
+{% block content %}
+<div class="card" style="max-width:680px">
+  <h1>提交项目</h1>
+  <label>项目标题</label><input id="title" placeholder="例如：星际保卫战 · 完整版">
+  <label>说明</label><textarea id="description" placeholder="项目目标、玩法、运行方式……"></textarea>
+  <label>运行模式</label>
+  <select id="mode">
+    <option value="platform">平台集成 Python + pygame</option>
+    <option value="self">项目自带依赖与环境配置</option>
+  </select>
+  <label>预览类型</label>
+  <select id="preview">
+    <option value="pygame">pygame 画面截图</option>
+    <option value="log">日志输出</option>
+    <option value="static">静态页面</option>
+  </select>
+  <label>入口文件（可选，默认 main.py）</label><input id="entry" value="main.py">
+  <label>文件（.zip 或单个 .py）</label><input id="file" type="file" accept=".zip,.py">
+  <button id="submit">提交</button>
+  <p class="error" id="error"></p>
+  <p class="muted">提示：ZIP 中可放 project.yaml 覆盖表单设置；也支持 requirements.txt / Dockerfile 等环境文件。</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('submit').addEventListener('click', async () => {
+  const file = document.getElementById('file').files[0];
+  if (!file) { document.getElementById('error').textContent = '请选择文件'; return; }
+  const form = new FormData();
+  form.append('title', document.getElementById('title').value);
+  form.append('description', document.getElementById('description').value);
+  form.append('mode', document.getElementById('mode').value);
+  form.append('preview', document.getElementById('preview').value);
+  form.append('entry', document.getElementById('entry').value || 'main.py');
+  form.append('file', file);
+  const res = await fetch('/api/projects', {method:'POST', body:form});
+  if (res.ok) {
+    const data = await res.json();
+    location.href = '/projects/' + data.id;
+  } else {
+    document.getElementById('error').textContent = (await res.json()).detail || '提交失败';
+  }
+});
+</script>
+{% endblock %}

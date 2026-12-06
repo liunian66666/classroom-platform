@@ -1,0 +1,7 @@
+mode: platform
+entry: main.py
+preview: pygame
+description: 一个最小的 pygame 示例，运行三帧后退出。
+resources:
+  memory_mb: 256
+  timeout_seconds: 10

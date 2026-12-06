@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}审计日志 · 课堂项目平台{% endblock %}
+{% block content %}
+<h1>审计日志</h1>
+<div class="card">
+<table><thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.created_at }}</td><td>{{ row.actor }}</td><td>{{ row.action }}</td><td>{{ row.target }}</td></tr>{% endfor %}
+</tbody></table>
+</div>
+{% endblock %}

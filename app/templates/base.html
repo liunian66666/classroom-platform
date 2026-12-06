@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}课堂项目平台{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <strong>课堂项目平台</strong>
+  <a href="/">作品画廊</a>
+  {% if user %}<a href="/submit">提交项目</a>{% endif %}
+  {% if user and user.role == 'teacher' %}<a href="/audit">审计日志</a>{% endif %}
+  <nav>
+  {% if user %}
+    <span class="muted">{{ user.display_name }}（{{ user.role }}）</span>
+    <a href="#" id="logout">退出</a>
+  {% else %}
+    <a href="/login">登录</a>
+  {% endif %}
+  </nav>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<footer>开源课堂项目展示与运行平台 · MVP 本地演示版</footer>
+<script>
+document.getElementById('logout')?.addEventListener('click', async (e) => {
+  e.preventDefault();
+  await fetch('/api/logout', {method:'POST'});
+  location.href = '/';
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
